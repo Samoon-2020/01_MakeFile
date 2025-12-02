@@ -1,0 +1,63 @@
+# Compiled Object files
+*.slo
+*.lo
+*.d
+*.o
+*.obj
+*.crf
+
+# Compiled Dynamic libraries
+*.so
+*.dylib
+*.dll
+
+# Compiled Static libraries
+*.lai
+*.la
+*.a
+*.lib
+
+# Executables
+*.exe
+*.out
+*.app
+*.elf
+*.bin
+*.hex
+
+# Keil MDK-ARM specific files
+*.uvguix.*
+*.uvoptx
+*.uvprojx
+*.bak
+*.dep
+*.iex
+*.lnp
+*.lst
+*.map
+*.axf
+*.htm
+*.sct
+*.scvd
+JLinkLog.txt
+JLinkSettings.ini
+EventRecorderStub.scvd
+*.dbgconf
+
+# Build directories
+OBJ/
+BUILD/
+
+# Build logs
+*.build_log.htm
+
+# Debug and temporary files
+*.log
+*.tmp
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
