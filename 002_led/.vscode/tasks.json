@@ -1,0 +1,60 @@
+{
+    // tasks.json 配置文件版本号
+    "version": "2.0.0",
+    
+    // 任务列表
+    "tasks": [
+        {
+            // 任务名称，在界面上显示和被引用时使用
+            "label": "Build Project",
+            
+            // 任务类型：shell 表示在终端中执行 shell 命令
+            "type": "shell",
+            
+            // 要执行的命令：make（调用 Makefile 编译项目）
+            "command": "make",
+            
+            // 执行选项
+            "options": {
+                // 命令执行的工作目录：项目根目录
+                "cwd": "${workspaceFolder}"
+            },
+            
+            // 任务分组设置
+            "group": {
+                // 任务类型：build 表示这是构建任务
+                "kind": "build",
+                
+                // 设为默认构建任务（按 Ctrl+Shift+B 会执行此任务）
+                "isDefault": true
+            },
+            
+            // 问题匹配器：使用 GCC 的输出格式来识别编译错误和警告
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            // 清理任务名称
+            "label": "Clean Project",
+            
+            // 任务类型：shell 命令
+            "type": "shell",
+            
+            // 执行 make clean 命令
+            "command": "make",
+            
+            // 命令参数：clean（清理编译生成的文件）
+            "args": ["clean"],
+            
+            // 执行选项
+            "options": {
+                // 工作目录：项目根目录
+                "cwd": "${workspaceFolder}"
+            },
+            
+            // 清理任务不需要问题匹配器
+            "problemMatcher": []
+        }
+    ]
+}
+
+    

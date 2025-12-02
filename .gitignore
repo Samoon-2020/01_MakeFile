@@ -17,13 +17,6 @@
 *.a
 *.lib
 
-# Executables
-*.exe
-*.out
-*.app
-*.elf
-*.bin
-*.hex
 
 # Keil MDK-ARM specific files
 *.uvguix.*
@@ -56,7 +49,6 @@ BUILD/
 *.tmp
 
 # IDE and editor files
-.vscode/
 .idea/
 *.swp
 *~

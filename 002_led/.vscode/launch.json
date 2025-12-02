@@ -1,0 +1,70 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "J-Link Flash & Debug",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/BUILD/led.elf",
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "Build Project",
+            "MIMode": "gdb",
+            "miDebuggerPath": "gdb-multiarch",
+            "miDebuggerServerAddress": "localhost:2331",
+            "stopAtEntry": false,
+            "setupCommands": [
+                {
+                    "description": "Enable pretty-printing for gdb",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                }
+            ],
+            "postRemoteConnectCommands": [
+                {
+                    "description": "Reset and halt target",
+                    "text": "monitor reset halt",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Load program to Flash",
+                    "text": "load",
+                    "ignoreFailures": false
+                },
+                {
+                    "description": "Reset and halt after load",
+                    "text": "monitor reset halt",
+                    "ignoreFailures": false
+                }
+            ],
+            "externalConsole": false
+        },
+        {
+            "name": "J-Link Attach (no load)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/BUILD/led.elf",
+            "cwd": "${workspaceFolder}",
+            "MIMode": "gdb",//指定调试器类型为 gdb
+            "miDebuggerPath": "gdb-multiarch",//指定 gdb 调试器的路径
+            "miDebuggerServerAddress": "localhost:2331",//指定连接的（J-Link 调试服务器）的GDB 服务器地址
+            "stopAtEntry": false,
+            "setupCommands": [
+                {
+                    "description": "Enable pretty-printing for gdb",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                }
+            ],
+            "postRemoteConnectCommands": [
+                {
+                    "description": "Halt target",
+                    "text": "monitor halt",
+                    "ignoreFailures": false
+                }
+            ],
+            "externalConsole": false
+        }
+    ]
+}
+
+    
