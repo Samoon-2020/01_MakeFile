@@ -1,3 +1,6 @@
+CHIP ?= STM32F4
+export CHIP
+
 PHONY := __build
 __build:
 
@@ -14,6 +17,9 @@ TOPDIR := $(abspath $(TOPDIR))
 obj-y :=
 subdir-y :=
 EXTRA_CFLAGS :=
+
+# 强制重新编译，避免"Nothing to be done"
+FORCE:
 
 include Makefile
 
@@ -58,10 +64,10 @@ endif
 
 PHONY += $(subdir-y)
 
-__build : $(subdir-y) $(OBJ_SUBDIR)/built-in.o
+__build : FORCE $(subdir-y) $(OBJ_SUBDIR)/built-in.o
 
 # 递归构建子目录
-$(subdir-y):
+$(subdir-y): FORCE
 	@echo " 进入目录: $@"
 	@make -C $@ -f $(TOPDIR)/Makefile.build \
 		OBJ_DIR=$(OBJ_DIR) \
@@ -69,7 +75,7 @@ $(subdir-y):
 		TOPDIR=$(TOPDIR)
 
 # 链接当前目录的built-in.o
-$(OBJ_SUBDIR)/built-in.o : $(subdir_objs) $(cur_objs)
+$(OBJ_SUBDIR)/built-in.o : FORCE $(subdir_objs) $(cur_objs)
 	@mkdir -p $(dir $@)
 	@echo " 链接: $@"
 	@$(LD) -r -o $@ $(cur_objs) $(subdir_objs)
@@ -88,4 +94,4 @@ $(OBJ_SUBDIR)/%.o : %.s
 	@$(CC) -x assembler-with-cpp $(CFLAGS) $(EXTRA_CFLAGS) -I$(CUR_DIR) -I$(TOPDIR) \
 		-c -o $@ $<
 
-.PHONY : $(PHONY)
+.PHONY : $(PHONY) FORCE

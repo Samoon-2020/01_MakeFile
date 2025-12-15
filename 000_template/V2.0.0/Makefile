@@ -1,0 +1,129 @@
+CROSS_COMPILE = arm-none-eabi-
+AS		= $(CROSS_COMPILE)as
+LD		= $(CROSS_COMPILE)ld
+CC		= $(CROSS_COMPILE)gcc
+CPP		= $(CC) -E
+AR		= $(CROSS_COMPILE)ar
+NM		= $(CROSS_COMPILE)nm
+
+STRIP		= $(CROSS_COMPILE)strip
+OBJCOPY		= $(CROSS_COMPILE)objcopy
+OBJDUMP		= $(CROSS_COMPILE)objdump
+SIZE		= $(CROSS_COMPILE)size
+
+export AS LD CC CPP AR NM
+export STRIP OBJCOPY OBJDUMP
+
+# 输出目录定义
+BUILD_DIR := BUILD
+OBJ_DIR   := $(BUILD_DIR)/OBJ
+BIN_DIR   := $(BUILD_DIR)
+
+CFLAGS := -Wall -O2 -g
+CFLAGS += -mthumb -mcpu=cortex-m4 -mfloat-abi=hard -mfpu=fpv4-sp-d16
+CFLAGS += -DSTM32F40_41xxx
+CFLAGS += -DUSE_STDPERIPH_DRIVER
+
+# 抑制标准库中的已知警告
+CFLAGS += -Wno-unknown-pragmas        # 忽略未知的pragma指令
+CFLAGS += -Wno-implicit-int           # 忽略隐式int返回类型
+CFLAGS += -Wno-return-type            # 忽略控制流到达非void函数结尾
+CFLAGS += -Wno-misleading-indentation # 忽略误导性缩进
+CFLAGS += -Wno-unused-parameter       # 忽略未使用的参数
+CFLAGS += -Wno-strict-prototypes      # 如果使用旧式函数声明
+
+# 编译依赖头文件路径
+CFLAGS += -I $(shell pwd)/CORE\
+-I $(shell pwd)/FWLIB/inc\
+-I $(shell pwd)/HARDWARE/LED\
+-I $(shell pwd)/SYSTEM/delay\
+-I $(shell pwd)/SYSTEM/sys\
+-I $(shell pwd)/SYSTEM/usart\
+-I $(shell pwd)/USER
+
+# 汇编器选项
+AFLAGS := -mthumb -mcpu=cortex-m4
+
+LDSCRIPT := $(shell pwd)/stm32f407.ld
+LDFLAGS := -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard
+LDFLAGS += -T $(LDSCRIPT)
+LDFLAGS += -nostartfiles
+LDFLAGS += -specs=nano.specs -specs=nosys.specs
+LDFLAGS += -Wl,-Map=$(BIN_DIR)/$(TARGET).map,--cref
+LDFLAGS += -Wl,--gc-sections
+LDFLAGS += -lc -lm -lnosys
+
+export CFLAGS LDFLAGS AFLAGS
+
+TOPDIR := $(shell pwd)
+export TOPDIR
+
+# 目标文件定义
+TARGET := led
+
+# 注意：这里只包含目录，具体文件在各目录的Makefile中指定
+obj-y += CORE/
+obj-y += FWLIB/src/
+obj-y += HARDWARE/LED/
+obj-y += SYSTEM/delay/
+obj-y += SYSTEM/sys/
+obj-y += SYSTEM/usart/
+obj-y += USER/
+
+# 构建目标
+.PHONY: all start_recursive_build clean distclean clean-zone mkdir
+
+all: mkdir start_recursive_build $(BIN_DIR)/$(TARGET).elf $(BIN_DIR)/$(TARGET).hex $(BIN_DIR)/$(TARGET).bin
+	@echo ""
+	@echo "=========================================="
+	@echo "  $(TARGET) 构建完成！"
+	@echo "=========================================="
+	@echo "输出文件："
+	@ls -lh $(BIN_DIR)/$(TARGET).*
+	@echo ""
+	@echo "程序大小："
+	@$(SIZE) $(BIN_DIR)/$(TARGET).elf
+
+# 创建输出目录
+mkdir:
+	@echo ">>> 创建输出目录..."
+	@mkdir -p $(BUILD_DIR) $(OBJ_DIR) $(BIN_DIR)
+	
+# 递归编译 - 使用绝对路径
+start_recursive_build:
+	@echo ">>> 开始递归编译..."
+	@make -C ./ -f $(TOPDIR)/Makefile.build \
+		OBJ_DIR=$(abspath $(OBJ_DIR)) \
+		BUILD_DIR=$(abspath $(BUILD_DIR)) \
+		TOPDIR=$(TOPDIR)
+
+# 生成 ELF 文件
+$(BIN_DIR)/$(TARGET).elf: start_recursive_build
+	@echo ">>> 链接生成: $@"
+	@$(CC) -o $@ $(OBJ_DIR)/built-in.o $(LDFLAGS)
+
+# 生成 HEX 文件
+$(BIN_DIR)/$(TARGET).hex: $(BIN_DIR)/$(TARGET).elf
+	@echo ">>> 生成 HEX: $@"
+	@$(OBJCOPY) -O ihex $< $@
+
+# 生成 BIN 文件
+$(BIN_DIR)/$(TARGET).bin: $(BIN_DIR)/$(TARGET).elf
+	@echo ">>> 生成 BIN: $@"
+	@$(OBJCOPY) -O binary -S $< $@	
+
+# 清理规则
+clean:
+	@echo ">>> 清理所有中间文件..."
+	@if [ -d "$(OBJ_DIR)" ]; then \
+		rm -rf $(OBJ_DIR); \
+		echo "  已删除: $(OBJ_DIR)"; \
+	fi
+		
+distclean: clean-zone clean
+	@echo ">>> 深度清理完成"
+	@rm -rf $(BUILD_DIR)
+
+# 清理zone.Identifier文件
+clean-zone:
+	@find . -name "*:Zone.Identifier" -type f -delete 2>/dev/null || true

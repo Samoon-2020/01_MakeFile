@@ -1,0 +1,32 @@
+#步骤1：复制框架文件
+cp Makefile Makefile.build /新项目路径
+
+#步骤2：修改顶层Makefile
+# ==== 1. 修改工具链（如果需要）====
+CROSS_COMPILE = arm-none-eabi-  # 根据你的芯片修改
+
+# ==== 2. 修改CPU架构 ====
+CFLAGS += -mcpu=cortex-m4       # 根据你的芯片修改
+CFLAGS += -mthumb
+CFLAGS += -mfloat-abi=hard -mfpu=fpv4-sp-d16
+
+# ==== 3. 修改芯片宏定义 ====
+CFLAGS += -DSTM32F40_41xxx      # 根据你的芯片修改
+CFLAGS += -DUSE_STDPERIPH_DRIVER
+
+# ==== 4. 修改头文件路径 ====
+CFLAGS += -I $(shell pwd)/Drivers/CMSIS/Include \
+          -I $(shell pwd)/Drivers/STM32F4xx_HAL_Driver/Inc \
+          -I $(shell pwd)/Inc
+
+# ==== 5. 修改链接脚本 ====
+LDSCRIPT := $(shell pwd)/STM32F407VETx_FLASH.ld  # 根据你的芯片修改
+
+# ==== 6. 修改项目包含的目录 ====
+obj-y += Drivers/
+obj-y += Src/
+obj-y += Middlewares/
+# ... 根据你的项目结构添加
+
+# ==== 7. 修改目标名称 ====
+TARGET := your_project_name
