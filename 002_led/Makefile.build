@@ -2,13 +2,35 @@ PHONY := __build
 __build:
 
 # 输出目录设置，从顶层Makefile传入
+OBJ_DIR ?= OBJ
 BUILD_DIR ?= .
+TOPDIR ?= $(CURDIR)
+
+# 确保使用绝对路径
+OBJ_DIR := $(abspath $(OBJ_DIR))
+BUILD_DIR := $(abspath $(BUILD_DIR))
+TOPDIR := $(abspath $(TOPDIR))
 
 obj-y :=
 subdir-y :=
 EXTRA_CFLAGS :=
 
 include Makefile
+
+# 获取当前目录的绝对路径
+CUR_DIR := $(abspath $(shell pwd))
+
+# 计算相对于顶层目录的相对路径
+REL_DIR := $(subst $(TOPDIR)/,,$(CUR_DIR))
+ifeq ($(CUR_DIR),$(TOPDIR))
+	REL_DIR :=
+	OBJ_SUBDIR := $(OBJ_DIR)
+else
+	OBJ_SUBDIR := $(OBJ_DIR)/$(REL_DIR)
+endif
+
+# 清理路径中的多余斜杠
+OBJ_SUBDIR := $(patsubst //,/,$(OBJ_SUBDIR))
 
 # obj-y := a.o b.o c/ d/
 # $(filter %/, $(obj-y))   : c/ d/
@@ -17,34 +39,53 @@ include Makefile
 __subdir-y	:= $(patsubst %/,%,$(filter %/, $(obj-y)))
 subdir-y	+= $(__subdir-y)
 
-# c/built-in.o d/built-in.o
-subdir_objs := $(foreach f,$(subdir-y),$(f)/built-in.o)
+# 计算子目录的built-in.o路径
+subdir_objs := $(foreach f,$(subdir-y),$(OBJ_DIR)/$(f)/built-in.o)
 
-# a.o b.o
-cur_objs := $(filter-out %/, $(obj-y))
-dep_files := $(foreach f,$(cur_objs),.$(f).d)
+# 处理当前目录下的源文件
+cur_srcs := $(filter-out %/, $(obj-y))
+cur_objs := $(addprefix $(OBJ_SUBDIR)/, $(cur_srcs:.c=.o))
+cur_objs += $(addprefix $(OBJ_SUBDIR)/, $(filter %.s %.S, $(cur_srcs:.s=.o)))
+cur_objs := $(cur_objs:.S=.o)
+
+# 生成依赖文件
+dep_files := $(cur_objs:.o=.d)
 dep_files := $(wildcard $(dep_files))
 
 ifneq ($(dep_files),)
   include $(dep_files)
 endif
 
-
 PHONY += $(subdir-y)
 
+__build : $(subdir-y) $(OBJ_SUBDIR)/built-in.o
 
-__build : $(subdir-y) built-in.o
-
+# 递归构建子目录
 $(subdir-y):
-	make -C $@ -f $(TOPDIR)/Makefile.build
+	@echo " 进入目录: $@"
+	@make -C $@ -f $(TOPDIR)/Makefile.build \
+		OBJ_DIR=$(OBJ_DIR) \
+		BUILD_DIR=$(BUILD_DIR) \
+		TOPDIR=$(TOPDIR)
 
-built-in.o : $(subdir-y) $(cur_objs)
-	$(LD) -r -o $@ $(cur_objs) $(subdir_objs)
+# 链接当前目录的built-in.o
+$(OBJ_SUBDIR)/built-in.o : $(subdir_objs) $(cur_objs)
+	@mkdir -p $(dir $@)
+	@echo " 链接: $@"
+	@$(LD) -r -o $@ $(cur_objs) $(subdir_objs)
 
-dep_file = .$@.d
+# C源文件编译规则
+$(OBJ_SUBDIR)/%.o : %.c
+	@mkdir -p $(dir $@)
+	@echo " 编译: $< -> $@"
+	@$(CC) $(CFLAGS) $(EXTRA_CFLAGS) -I$(CUR_DIR) -I$(TOPDIR) \
+		-Wp,-MD,$(@:.o=.d) -c -o $@ $<
 
-%.o : %.c
-	$(CC) $(CFLAGS) $(EXTRA_CFLAGS) $(CFLAGS_$@) -Wp,-MD,$(dep_file) -c -o $@ $<
+# 汇编文件编译规则 (.s 文件，需要预处理器)
+$(OBJ_SUBDIR)/%.o : %.s
+	@mkdir -p $(dir $@)
+	@echo " 编译汇编: $< -> $@"
+	@$(CC) -x assembler-with-cpp $(CFLAGS) $(EXTRA_CFLAGS) -I$(CUR_DIR) -I$(TOPDIR) \
+		-c -o $@ $<
 
-	
 .PHONY : $(PHONY)
